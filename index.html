@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⭕❌ XO أونلاين | غرف حية - Oliver</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script>
+tailwind.config = { theme: { extend: { fontFamily: { cairo: ['Cairo','sans-serif'] } } } }
+</script>
+<style>
+  * { font-family:'Cairo',sans-serif; -webkit-tap-highlight-color:transparent; }
+  body { background: linear-gradient(135deg,#667eea 0%,#764ba2 50%,#f093fb 100%); min-height:100vh; }
+  .card-pop { background:#fff; border:4px solid #2d1b4e; border-radius:1.75rem;
+    box-shadow: 0 10px 0 #2d1b4e, 0 22px 40px rgba(0,0,0,.30); }
+  .btn-cartoon { border:4px solid #2d1b4e; border-radius:1.25rem; font-weight:900;
+    box-shadow: 0 7px 0 #2d1b4e; transition: transform .12s ease, box-shadow .12s ease; }
+  .btn-cartoon:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 9px 0 #2d1b4e; }
+  .btn-cartoon:active { transform: translateY(5px); box-shadow: 0 2px 0 #2d1b4e; }
+  .btn-green { background: linear-gradient(180deg,#4ade80,#22c55e); color:#052e12; }
+  .btn-orange { background: linear-gradient(180deg,#fbbf24,#f97316); color:#431407; }
+  .btn-red { background: linear-gradient(180deg,#f87171,#ef4444); color:#450a0a; }
+  .btn-blue { background: linear-gradient(180deg,#60a5fa,#3b82f6); color:#0c1a3d; }
+  .btn-purple{ background: linear-gradient(180deg,#c084fc,#a855f7); color:#2e1065; }
+  .input-cartoon { border:4px solid #2d1b4e; border-radius:1rem; font-weight:800;
+    box-shadow: inset 0 4px 0 rgba(0,0,0,.08); outline:none; }
+  .input-cartoon:focus { border-color:#a855f7; box-shadow: 0 0 0 5px rgba(168,85,247,.35); }
+  .cell { aspect-ratio:1/1; border:4px solid #2d1b4e; border-radius:1.25rem;
+    background:linear-gradient(180deg,#ffffff,#f1f5f9); display:flex; align-items:center; justify-content:center;
+    font-weight:900; cursor:pointer; user-select:none;
+    font-size:clamp(2.2rem,10vw,4rem); line-height:1;
+    box-shadow: 0 6px 0 #2d1b4e; transition: transform .12s ease, background .2s; }
+  .cell:hover:not(.filled) { transform:scale(1.05); background:linear-gradient(180deg,#fef9c3,#fde68a); }
+  .cell:active:not(.filled) { transform:translateY(4px); box-shadow:0 2px 0 #2d1b4e; }
+  .cell.filled { cursor:default; }
+  .cell.win { background:linear-gradient(180deg,#86efac,#4ade80); animation:winPulse 1s infinite; }
+  @keyframes winPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+  .mark { animation:popIn .35s cubic-bezier(.34,1.56,.64,1); display:inline-block;
+    text-shadow: 0 4px 0 rgba(0,0,0,.15); }
+  .mark-x { color:#e11d48; } .mark-o { color:#0284c7; }
+  @keyframes popIn { 0%{transform:scale(0) rotate(-30deg);opacity:0} 100%{transform:scale(1) rotate(0)} }
+  @keyframes floaty { 0%,100%{transform:translateY(0) rotate(-6deg)} 50%{transform:translateY(-14px) rotate(6deg)} }
+  @keyframes floaty2 { 0%,100%{transform:translateY(0) rotate(8deg)} 50%{transform:translateY(-18px) rotate(-8deg)} }
+  @keyframes wiggle { 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(8deg)} }
+  @keyframes bounceSlow { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  @keyframes spinRing { to{transform:rotate(360deg)} }
+  @keyframes toastIn { from{transform:translateX(-120%) scale(.8);opacity:0} to{transform:translateX(0) scale(1);opacity:1} }
+  @keyframes toastOut { to{transform:translateX(-120%) scale(.8);opacity:0} }
+  @keyframes dotPulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+  .anim-float { animation:floaty 4s ease-in-out infinite; }
+  .anim-float2 { animation:floaty2 5s ease-in-out infinite; }
+  .anim-wiggle { animation:wiggle 2.2s ease-in-out infinite; }
+  .anim-bounce-slow { animation:bounceSlow 1.6s ease-in-out infinite; }
+  .spinner { width:52px;height:52px;border-radius:50%; border:6px solid #e9d5ff;
+    border-top-color:#a855f7; animation:spinRing .9s linear infinite; }
+  .toast { animation:toastIn .35s cubic-bezier(.34,1.56,.64,1); }
+  .toast.leaving { animation:toastOut .3s forwards; }
+  .title-fluid { font-size:clamp(2.2rem,8vw,4.2rem); }
+  .sub-fluid { font-size:clamp(1rem,3.5vw,1.35rem); }
+  .turn-active { outline:5px solid #4ade80; outline-offset:3px; animation:dotPulse 1.2s infinite; }
+  .deco { position:fixed; z-index:0; pointer-events:none; opacity:.5; filter:blur(.5px); }
+  .badge { border:3px solid #2d1b4e; border-radius:999px; font-weight:900; box-shadow:0 4px 0 #2d1b4e; }
+</style>
+</head>
+<body class="font-cairo text-slate-800 overflow-x-hidden">
+
+<!-- خلفية كرتونية -->
+<div class="deco top-8 right-6 text-6xl anim-float">🎮</div>
+<div class="deco top-32 left-4 text-5xl anim-float2">⭐</div>
+<div class="deco bottom-32 right-8 text-5xl anim-float2">🕹️</div>
+<div class="deco bottom-48 left-10 text-6xl anim-float">🎯</div>
+<div class="deco top-1/2 left-2 text-4xl anim-wiggle">⚡</div>
+
+<!-- ============ الهيدر ============ -->
+<header class="relative z-10 w-full max-w-5xl mx-auto px-3 pt-4">
+  <div class="card-pop px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
+    <div class="flex items-center gap-2">
+      <span class="text-3xl md:text-4xl anim-wiggle inline-block">🎮</span>
+      <h1 class="font-black text-xl md:text-3xl bg-gradient-to-l from-purple-600 via-pink-500 to-orange-400 bg-clip-text text-transparent">إكس أو أونلاين</h1>
+    </div>
+    <div class="flex items-center gap-2 text-xs md:text-sm font-extrabold">
+      <span id="conn-dot" class="w-3.5 h-3.5 rounded-full bg-slate-300 border-2 border-[#2d1b4e]"></span>
+      <span id="conn-text">جاري الاتصال...</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============ المحتوى ============ -->
+<main class="relative z-10 flex-1 w-full max-w-5xl mx-auto px-3 py-6 md:py-10 flex flex-col items-center">
+
+  <!-- ======= شاشة الرئيسية ======= -->
+  <section id="view-home" class="w-full flex flex-col items-center gap-6">
+    <div class="text-center">
+      <div class="text-6xl md:text-8xl mb-2 select-none">
+        <span class="inline-block anim-float">⭕</span><span class="inline-block anim-bounce-slow mx-2">⚔️</span><span class="inline-block anim-float2">❌</span>
+      </div>
+      <h2 class="title-fluid font-black text-white drop-shadow-[0_5px_0_rgba(45,27,78,.9)]">تحدَّ صديقك لحظياً!</h2>
+      <p class="sub-fluid text-purple-100 font-bold mt-2">غرف حية 🟢 • مزامنة فورية ⚡ • مباريات ممتعة 🎉</p>
+    </div>
+
+    <div class="w-full grid md:grid-cols-2 gap-5 md:gap-8">
+      <!-- إنشاء غرفة -->
+      <div class="card-pop p-5 md:p-7 flex flex-col gap-4">
+        <div class="flex items-center gap-2">
+          <span class="text-4xl anim-wiggle">🚀</span>
+          <h3 class="font-black text-2xl text-purple-700">إنشاء غرفة</h3>
+        </div>
+        <input id="create-name" maxlength="16" placeholder="✏️ اكتب اسمك هنا..." class="input-cartoon w-full px-4 py-3 text-lg text-center" />
+        <button onclick="onCreate()" class="btn-cartoon btn-green py-3 text-xl">➕ إنشاء غرفة جديدة</button>
+      </div>
+
+      <!-- دخول غرفة -->
+      <div class="card-pop p-5 md:p-7 flex flex-col gap-4">
+        <div class="flex items-center gap-2">
+          <span class="text-4xl anim-float">🔑</span>
+          <h3 class="font-black text-2xl text-orange-600">دخول غرفة</h3>
+        </div>
+        <input id="join-name" maxlength="16" placeholder="✏️ اسمك" class="input-cartoon w-full px-4 py-3 text-lg text-center" />
+        <input id="join-code" maxlength="8" placeholder="🔢 كود الغرفة (XO-0000)" class="input-cartoon w-full px-4 py-3 text-lg text-center tracking-widest" />
+        <button onclick="onJoin()" class="btn-cartoon btn-orange py-3 text-xl">🚪 دخول الغرفة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======= شاشة الانتظار ======= -->
+  <section id="view-waiting" class="hidden w-full max-w-md flex-col items-center gap-6">
+    <div class="card-pop p-6 md:p-8 w-full flex flex-col items-center gap-5 text-center">
+      <span class="text-6xl anim-bounce-slow">⏳</span>
+      <h3 class="font-black text-2xl text-purple-700">جاري انتظار اللاعب الثاني...</h3>
+      <div class="spinner"></div>
+      <p class="font-bold text-slate-500">شارك الكود مع صديقك لينضم فوراً 👇</p>
+      <div class="flex items-stretch gap-2 w-full">
+        <div id="wait-code" class="input-cartoon flex-1 px-4 py-3 text-2xl font-black text-center tracking-widest text-purple-700 bg-purple-50 select-all">XO-0000</div>
+        <button onclick="copyRoomCode(this)" class="btn-cartoon btn-blue px-4 text-lg copy-btn">📋 نسخ</button>
+      </div>
+      <button onclick="exitRoom()" class="btn-cartoon btn-red px-6 py-2 text-lg">🚪 الخروج من الغرفة</button>
+    </div>
+  </section>
+
+  <!-- ======= شاشة اللعب ======= -->
+  <section id="view-game" class="hidden w-full max-w-md flex-col items-center gap-4">
+    <!-- اللاعب -->
+    <div class="card-pop w-full px-4 py-3 flex items-center justify-between gap-2">
+      <div id="p1-card" class="flex items-center gap-2 min-w-0">
+        <span id="p1-avatar" class="text-3xl">😎</span>
+        <div class="min-w-0">
+          <div id="p1-name" class="font-black text-lg truncate max-w-[130px] md:max-w-[180px]">اللاعب 1</div>
+          <div class="text-xs font-bold text-rose-500">يلعب بـ ❌</div>
+        </div>
+      </div>
+      <div class="badge bg-yellow-300 px-3 py-1 text-sm md:text-base shrink-0">
+        <span id="score-x">0</span> - <span id="score-o">0</span>
+      </div>
+      <div id="p2-card" class="flex items-center gap-2 min-w-0 flex-row-reverse text-left">
+        <span id="p2-avatar" class="text-3xl">🤖</span>
+        <div class="min-w-0">
+          <div id="p2-name" class="font-black text-lg truncate max-w-[130px] md:max-w-[180px]">اللاعب 2</div>
+          <div class="text-xs font-bold text-sky-600">يلعب بـ ⭕</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- حالة الدور -->
+    <div id="turn-banner" class="badge bg-white px-5 py-2 text-base md:text-lg anim-bounce-slow">🎯 دورك الآن!</div>
+
+    <!-- اللوحة -->
+    <div id="board" class="grid grid-cols-3 gap-2 md:gap-3 w-full"></div>
+
+    <!-- أزرار ما بعد الجولة -->
+    <div id="game-over-panel" class="hidden w-full card-pop p-5 flex-col items-center gap-4 text-center">
+      <div id="result-title" class="font-black text-3xl"></div>
+      <div class="flex flex-wrap justify-center gap-3 w-full">
+        <button onclick="onRematch()" id="btn-rematch" class="btn-cartoon btn-green px-6 py-3 text-lg">🔁 لعب جولة أخرى</button>
+        <button onclick="exitRoom()" class="btn-cartoon btn-red px-6 py-3 text-lg">🚪 الخروج من الغرفة</button>
+      </div>
+    </div>
+
+    <button onclick="exitRoom()" id="btn-exit-mid" class="btn-cartoon btn-purple px-6 py-2 text-base mt-1">🚪 الخروج من الغرفة</button>
+  </section>
+</main>
+
+<!-- ============ الفوتر ============ -->
+<footer class="relative z-10 w-full max-w-5xl mx-auto px-3 pb-5">
+  <div class="card-pop px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-right">
+    <p class="font-black text-base md:text-lg text-slate-700">
+      🛠️ تم تطوير وبناء هذه المنصة بواسطة المطور <span class="text-purple-700">اوليڤر Oliver</span> 🎨
+    </p>
+    <div class="flex items-center gap-2 flex-wrap justify-center">
+      <span class="text-2xl anim-wiggle">✈️</span>
+      <span class="font-extrabold text-sky-700">تواصل عبر تيليجرام: <span dir="ltr">@Seifex</span></span>
+      <button onclick="copyTelegram(this)" class="btn-cartoon btn-blue px-3 py-1.5 text-sm copy-btn">📋 نسخ سريع</button>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ نافذة سجل الجولات ============ -->
+<div id="history-modal" class="hidden fixed inset-0 z-[200] items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+  <div class="card-pop w-full max-w-md p-5 md:p-7 flex-col gap-4 max-h-[85vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="font-black text-2xl text-purple-700">📜 سجل الجولات</h3>
+      <button onclick="closeHistory()" class="btn-cartoon btn-red w-10 h-10 text-lg">✖️</button>
+    </div>
+    <div id="history-opponent" class="font-extrabold text-slate-600 bg-purple-50 border-2 border-purple-200 rounded-xl px-4 py-2 text-center"></div>
+    <div id="history-list" class="flex flex-col gap-2"></div>
+    <button onclick="closeHistory()" class="btn-cartoon btn-green py-3 text-lg">🏠 العودة للرئيسية</button>
+  </div>
+</div>
+
+<!-- ============ حاوية الإشعارات ============ -->
+<div id="toast-box" class="fixed top-4 left-4 z-[300] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm"></div>
+
+<script>
+/* =====================================================================
+   إعدادات Firebase — ضع بيانات مشروعك هنا (Realtime Database)
+   Firebase Console → Project Settings → Your apps → SDK setup
+===================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDTkTPWdcSuD9GL1cqqowqnCCLLTwdHrtQ",
+  authDomain: "xo-oliver.firebaseapp.com",
+  databaseURL: "https://xo-oliver-default-rtdb.firebaseio.com",
+  projectId: "xo-oliver",
+  storageBucket: "xo-oliver.firebasestorage.app",
+  messagingSenderId: "289125196672",
+  appId: "1:289125196672:web:9ecc783c42fbac1c125765",
+};
+/* وضع تجريبي محلي يعمل تلقائياً إذا لم تُضبط الإعدادات بعد */
+const DEMO = firebaseConfig.apiKey.includes("YOUR_");
+
+/* ======================= نظام الحماية (Defender) ======================= */
+const escapeHTML = s => String(s).replace(/[&<>"'`]/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+function sanitizeName(n){
+  return String(n||'').replace(/[<>"'`&;(){}\[\]\\\/%$#!@^*~|]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+}
+function sanitizeCode(c){
+  return String(c||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,8);
+}
+function sanitizeBoard(b){
+  if(!Array.isArray(b)) return Array(9).fill('');
+  return b.map(v => (v==='X'||v==='O') ? v : '').concat(Array(9).fill('')).slice(0,9);
+}
+function safeHistory(h){
+  const out = [];
+  if(h && typeof h==='object'){
+    Object.values(h).forEach(e=>{
+      if(e && typeof e==='object' && ['X','O','draw'].includes(e.winner)) out.push(e);
+    });
+  }
+  return out.sort((a,b)=>(a.round||0)-(b.round||0));
+}
+
+/* ============================ الإشعارات ============================ */
+const TOAST_ICONS = { success:'✅', error:'⛔', warning:'⚠️', info:'💡' };
+const TOAST_BG = { success:'bg-green-400', error:'bg-red-400', warning:'bg-amber-300', info:'bg-sky-300' };
+function toast(type, title, msg='', dur=3800){
+  const box = document.getElementById('toast-box');
+  const el = document.createElement('div');
+  el.className = `toast card-pop ${TOAST_BG[type]||TOAST_BG.info} p-3 flex items-start gap-2`;
+  const ic = document.createElement('span');
+  ic.className = 'text-2xl anim-wiggle inline-block shrink-0';
+  ic.textContent = TOAST_ICONS[type]||'💡';
+  const tx = document.createElement('div');
+  tx.className = 'min-w-0';
+  const t1 = document.createElement('div'); t1.className='font-black text-slate-900'; t1.textContent = title;
+  const t2 = document.createElement('div'); t2.className='font-bold text-slate-800 text-sm'; t2.textContent = msg;
+  tx.append(t1,t2); el.append(ic,tx); box.appendChild(el);
+  setTimeout(()=>{ el.classList.add('leaving'); setTimeout(()=>el.remove(),300); }, dur);
+}
+
+/* ============================ النسخ السريع ============================ */
+async function copyText(text, btn){
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(_){}
+    ta.remove();
+  }
+  toast('success','تم النسخ بنجاح! 📋', text);
+  if(btn){
+    const old = btn.textContent;
+    btn.textContent = '✔ تم';
+    setTimeout(()=>{ btn.textContent = old; }, 1500);
+  }
+}
+function copyTelegram(btn){ copyText('https://t.me/Seifex', btn); }
+function copyRoomCode(btn){ if(currentCode) copyText(currentCode, btn); }
+
+/* ==================== تهيئة Firebase أو الوضع التجريبي ==================== */
+let db = null;
+if(!DEMO){
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    const conn = db.ref('.info/connected');
+    conn.on('value', s=>{
+      const on = s.val()===true;
+      const dot = document.getElementById('conn-dot');
+      const txt = document.getElementById('conn-text');
+      if(on){ dot.className='w-3.5 h-3.5 rounded-full bg-green-400 border-2 border-[#2d1b4e]'; txt.textContent='متصل 🟢'; }
+      else { dot.className='w-3.5 h-3.5 rounded-full bg-red-500 border-2 border-[#2d1b4e] anim-bounce-slow'; txt.textContent='انقطع الاتصال 🔴'; toast('warning','انقطاع الاتصال','جاري إعادة المحاولة...'); }
+    });
+  } catch(e){ console.error(e); }
+} else {
+  document.getElementById('conn-dot').className='w-3.5 h-3.5 rounded-full bg-amber-400 border-2 border-[#2d1b4e]';
+  document.getElementById('conn-text').textContent='وضع تجريبي محلي 🧪';
+  setTimeout(()=>toast('info','وضع تجريبي 🧪','أضف إعدادات Firebase للّعب أونلاين حقيقياً. الآن ستتحدى بوتاً محلياً.'), 900);
+}
+
+/* محوّل غرفة: Firebase أو محلي (Demo) */
+let demoRoom = null, demoCb = null, demoBotTimer = null;
+function dNotify(){ if(demoCb) demoCb({ val: () => demoRoom }); }
+const demoRef = {
+  set(v){ demoRoom = v; dNotify(); return Promise.resolve(); },
+  update(p){ if(demoRoom) Object.assign(demoRoom, p); dNotify(); return Promise.resolve(); },
+  remove(){ demoRoom = null; dNotify(); return Promise.resolve(); },
+  on(ev, cb){ demoCb = cb; cb({ val: () => demoRoom }); },
+  off(){ demoCb = null; },
+  get(){ return Promise.resolve({ exists: () => !!demoRoom, val: () => demoRoom }); }
+};
+function roomRef(code){ return DEMO ? demoRef : db.ref('rooms/' + code); }
+
+/* ============================ حالة اللعبة ============================ */
+let myName = '', myRole = null, mySymbol = 'X', currentCode = null;
+let roomData = null, lastRoomData = null, roomListener = null, handledEnd = false;
+
+const WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function checkWin(b){
+  for(const line of WIN_LINES){
+    const [a,c,d] = line;
+    if(b[a] && b[a]===b[c] && b[a]===b[d]) return { symbol:b[a], line };
+  }
+  return null;
+}
+
+/* ============================ الواجهات ============================ */
+function showView(id){
+  ['view-home','view-waiting','view-game'].forEach(v=>{
+    const el = document.getElementById(v);
+    if(v===id){ el.classList.remove('hidden'); el.classList.add('flex'); }
+    else { el.classList.add('hidden'); el.classList.remove('flex'); }
+  });
+}
+const AVATARS = ['😎','🦊','🐼','🐯','🦁','🐸','🐵','🦄','🐙','🤖'];
+
+/* ===================== إنشاء / دخول الغرفة ===================== */
+function genCode(){ return 'XO-' + Math.floor(1000 + Math.random()*9000); }
+
+function onCreate(){
+  const name = sanitizeName(document.getElementById('create-name').value);
+  if(name.length < 2){ toast('error','اسم غير صالح ✍️','اكتب اسماً من حرفين على الأقل (بدون رموز خطيرة).'); return; }
+  myName = name; myRole = 'host'; mySymbol = 'X';
+  const code = genCode(); currentCode = code;
+  const ref = roomRef(code);
+  ref.set({
+    host: { name, symbol:'X' },
+    guest: null,
+    board: Array(9).fill(''),
+    turn: 'X', status: 'waiting', round: 1,
+    winner: null, winLine: null,
+    rematch: { host:false, guest:false },
+    history: {},
+    createdAt: Date.now()
+  }).then(()=>{
+    enterRoom(code);
+    toast('success','تم إنشاء الغرفة! 🎉','شارك الكود مع صديقك: ' + code);
+    if(DEMO){
+      clearTimeout(demoBotTimer);
+      demoBotTimer = setTimeout(()=>{
+        if(demoRoom && demoRoom.status==='waiting'){
+          demoRef.update({ guest:{ name:'بوت أوليڤر 🤖', symbol:'O' }, status:'playing' });
+          toast('info','انضم لاعب! ⚔️','بوت أوليڤر 🤖 انضم للمباراة');
+        }
+      }, 1800);
+    }
+  }).catch(()=> toast('error','فشل إنشاء الغرفة 😢','تحقق من اتصالك أو من صلاحيات Firebase.'));
+}
+
+function onJoin(){
+  const name = sanitizeName(document.getElementById('join-name').value);
+  const code = sanitizeCode(document.getElementById('join-code').value);
+  if(name.length < 2){ toast('error','اسم غير صالح ✍️','اكتب اسماً من حرفين على الأقل.'); return; }
+  if(!/^XO-\d{4}$/.test(code)){ toast('warning','كود غير صالح 🔢','الصيغة الصحيحة: XO-0000'); return; }
+  myName = name; currentCode = code;
+  const ref = roomRef(code);
+  ref.get().then(snap=>{
+    if(!snap.exists()){ toast('error','كود خاطئ ❌','هذه الغرفة غير موجودة. تأكد من الكود.'); return; }
+    const r = snap.val();
+    if(r.guest || r.status !== 'waiting'){ toast('warning','الغرفة ممتلئة 🚫','هذه الغرفة تحتوي على لاعبين بالفعل.'); return; }
+    myRole = 'guest'; mySymbol = 'O';
+    ref.update({ guest:{ name, symbol:'O' }, status:'playing' })
+      .then(()=>{ enterRoom(code); toast('success','انضممت للغرفة! ⚔️','بالتوفيق يا ' + name); })
+      .catch(()=> toast('error','فشل الانضمام 😢','حاول مرة أخرى.'));
+  }).catch(()=> toast('error','تعذر الوصول للغرفة 📡','تحقق من الاتصال أو الكود.'));
+}
+
+function enterRoom(code){
+  currentCode = code; handledEnd = false;
+  const ref = roomRef(code);
+  if(roomListener) ref.off('value', roomListener);
+  showView('view-waiting');
+  document.getElementById('wait-code').textContent = code;
+  roomListener = ref.on('value', snap => renderRoom(snap.val()));
+}
+
+/* ============================ عرض الغرفة ============================ */
+function renderRoom(r){
+  if(!r){
+    if(currentCode){
+      toast('warning','الغرفة أُغلقت 🚪','غادر المضيف الغرفة.');
+      const hist = lastRoomData;
+      cleanupRoom();
+      if(hist) openHistory(hist);
+    }
+    return;
+  }
+  lastRoomData = r;
+  const board = sanitizeBoard(r.board);
+  r.board = board;
+  const hist = safeHistory(r.history);
+
+  /* خروج الخصم أثناء اللعب */
+  if(myRole==='host' && r.status!=='waiting' && !r.guest && !handledEnd){
+    handledEnd = true;
+    toast('info','غادر الخصم الغرفة 👋','تم إنهاء المباراة.');
+    const data = r; cleanupRoom();
+    openHistory(data);
+    return;
+  }
+
+  /* غرفة الانتظار */
+  if(r.status==='waiting'){
+    showView('view-waiting');
+    document.getElementById('wait-code').textContent = currentCode;
+    return;
+  }
+
+  /* لوحة اللعب */
+  showView('view-game');
+  document.getElementById('wait-code').textContent = currentCode;
+
+  const host = r.host || {name:'المضيف'};
+  const guest = r.guest || {name:'...'};
+  setText('p1-name', host.name); setText('p2-name', guest.name);
+  const myIdx = myRole==='host' ? 1 : 2;
+  setText('p1-avatar', AVATARS[hashName(host.name) % AVATARS.length]);
+  setText('p2-avatar', guest.name==='بوت أوليڤر 🤖' ? '🤖' : AVATARS[hashName(guest.name) % AVATARS.length]);
+
+  /* النتائج */
+  let sx=0, so=0;
+  hist.forEach(e=>{ if(e.winner==='X') sx++; else if(e.winner==='O') so++; });
+  setText('score-x', sx); setText('score-o', so);
+
+  /* مؤشر الدور */
+  const c1 = document.getElementById('p1-card'), c2 = document.getElementById('p2-card');
+  const banner = document.getElementById('turn-banner');
+  c1.classList.toggle('turn-active', r.status==='playing' && r.turn==='X');
+  c2.classList.toggle('turn-active', r.status==='playing' && r.turn==='O');
+  if(r.status==='playing'){
+    banner.textContent = (r.turn===mySymbol) ? '🎯 دورك الآن!' : '⏳ دور الخصم...';
+    banner.classList.add('anim-bounce-slow');
+  } else { banner.classList.remove('anim-bounce-slow'); }
+
+  /* اللوحة */
+  renderBoard(r, board);
+
+  /* لوحة نهاية الجولة */
+  const panel = document.getElementById('game-over-panel');
+  if(r.status==='over'){
+    panel.classList.remove('hidden'); panel.classList.add('flex');
+    const rt = document.getElementById('result-title');
+    if(r.winner==='draw'){ rt.textContent='🤝 تعادل!'; rt.className='font-black text-3xl text-amber-500'; }
+    else if(r.winner===mySymbol){ rt.textContent='🎉 فزت! مبروك'; rt.className='font-black text-3xl text-green-600'; }
+    else { rt.textContent='😢 خسرت! حاول مجدداً'; rt.className='font-black text-3xl text-rose-500'; }
+    const mine = r.rematch && r.rematch[myRole];
+    const theirs = r.rematch && r.rematch[myRole==='host'?'guest':'host'];
+    const btnR = document.getElementById('btn-rematch');
+    if(mine && theirs){
+      /* إعادة الجولة */
+      roomRef(currentCode).update({
+        board:Array(9).fill(''), turn:'X', status:'playing',
+        winner:null, winLine:null,
+        round:(r.round||1)+1,
+        'rematch/host':false, 'rematch/guest':false
+      });
+    } else if(mine){
+      btnR.textContent = '⏳ بانتظار موافقة الخصم...';
+      btnR.disabled = true; btnR.classList.add('opacity-60');
+    } else {
+      btnR.textContent = '🔁 لعب جولة أخرى';
+      btnR.disabled = false; btnR.classList.remove('opacity-60');
+    }
+  } else {
+    panel.classList.add('hidden'); panel.classList.remove('flex');
+  }
+
+  /* دور البوت في الوضع التجريبي */
+  if(DEMO && r.status==='playing' && r.turn==='O'){
+    clearTimeout(demoBotTimer);
+    demoBotTimer = setTimeout(()=> botMove(r, board), 700 + Math.random()*700);
+  }
+}
+function setText(id, t){ document.getElementById(id).textContent = t; }
+function hashName(n){ let h=0; for(const ch of String(n)) h=(h*31+ch.charCodeAt(0))>>>0; return h; }
+
+function renderBoard(r, board){
+  const b = document.getElementById('board');
+  b.innerHTML = '';
+  const winLine = Array.isArray(r.winLine) ? r.winLine : [];
+  board.forEach((v,i)=>{
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (v?' filled':'') + (winLine.includes(i)?' win':'');
+    if(v){
+      const s = document.createElement('span');
+      s.className = 'mark ' + (v==='X'?'mark-x':'mark-o');
+      s.textContent = v==='X' ? '❌' : '⭕';
+      cell.appendChild(s);
+    }
+    cell.onclick = ()=> onCellClick(i);
+    b.appendChild(cell);
+  });
+}
+
+/* ============================ حركة اللاعب ============================ */
+function onCellClick(i){
+  if(!roomData || roomData.status!=='playing'){ toast('info','الجولة انتهت 🔚','اضغط "لعب جولة أخرى" للمتابعة.'); return; }
+  if(roomData.turn !== mySymbol){ toast('warning','ليس دورك بعد ⏳','انتظر دورك بصبر.'); return; }
+  if(roomData.board[i]){ toast('warning','الخانة ممتلئة 🚫','اختر خانة فارغة.'); return; }
+  applyMove(mySymbol, i, myName);
+}
+
+function applyMove(symbol, i, name){
+  const ref = roomRef(currentCode);
+  const board = sanitizeBoard(roomData.board);
+  if(board[i]) return;
+  board[i] = symbol;
+  const upd = { board, turn: symbol==='X'?'O':'X' };
+  const win = checkWin(board);
+  if(win){
+    upd.status='over'; upd.winner=symbol; upd.winLine=win.line;
+    const loserName = (roomData.host&&roomData.host.name&&symbol==='X') ? roomData.guest?.name : roomData.host?.name;
+    const key = 'h' + Date.now();
+    upd['history/'+key] = {
+      winner: symbol,
+      winnerName: name,
+      loserName: loserName || 'الخصم',
+      round: roomData.round||1,
+      time: Date.now()
+    };
+  } else if(board.every(c=>c)){
+    upd.status='over'; upd.winner='draw'; upd.winLine=null;
+    upd['history/h'+Date.now()] = { winner:'draw', winnerName:name, loserName:(symbol==='X'?roomData.guest?.name:roomData.host?.name)||'الخصم', round:roomData.round||1, time:Date.now() };
+  }
+  ref.update(upd).catch(()=> toast('error','فشل إرسال الحركة 📡','تحقق من اتصالك.'));
+}
+
+/* بوت الوضع التجريبي */
+function botMove(r, board){
+  if(!demoRoom || demoRoom.status!=='playing' || demoRoom.turn!=='O') return;
+  const empty = board.map((v,i)=>v?null:i).filter(v=>v!==null);
+  if(!empty.length) return;
+  /* ذكاء بسيط: فوز > صد > عشوائي */
+  let pick = findBest(board, 'O') ?? findBest(board, 'X') ?? empty[Math.floor(Math.random()*empty.length)];
+  const b2 = board.slice(); b2[pick]='O';
+  const upd = { board:b2, turn:'X' };
+  const win = checkWin(b2);
+  if(win){ upd.status='over'; upd.winner='O'; upd.winLine=win.line;
+    upd['history/h'+Date.now()] = { winner:'O', winnerName:'بوت أوليڤر 🤖', loserName:demoRoom.host?.name||'أنت', round:demoRoom.round||1, time:Date.now() };
+  } else if(b2.every(c=>c)){ upd.status='over'; upd.winner='draw';
+    upd['history/h'+Date.now()] = { winner:'draw', winnerName:'بوت أوليڤر 🤖', loserName:demoRoom.host?.name||'أنت', round:demoRoom.round||1, time:Date.now() };
+  }
+  demoRef.update(upd);
+}
+function findBest(board, sym){
+  for(const line of WIN_LINES){
+    const vals = line.map(i=>board[i]);
+    if(vals.filter(v=>v===sym).length===2 && vals.includes('')){
+      return line[vals.indexOf('')];
+    }
+  }
+  return null;
+}
+
+/* ============================ جولة أخرى ============================ */
+function onRematch(){
+  if(!currentCode || !roomData) return;
+  if(roomData.status!=='over'){ toast('info','الجولة ما زالت جارية 🎮','أنهِ الجولة أولاً.'); return; }
+  roomRef(currentCode).update({ ['rematch/'+myRole]: true })
+    .then(()=> toast('success','تم إرسال الطلب 🔁','بانتظار موافقة الخصم.'))
+    .catch(()=> toast('error','فشل إرسال الطلب 📡','حاول مرة أخرى.'));
+}
+
+/* ============================ الخروج والسجل ============================ */
+function exitRoom(){
+  const code = currentCode, role = myRole;
+  const data = lastRoomData;
+  if(code){
+    const ref = roomRef(code);
+    if(roomListener) ref.off('value', roomListener);
+    if(role==='host'){ ref.remove().catch(()=>{}); }
+    else { ref.update({ guest:null, status:'abandoned' }).catch(()=>{}); }
+  }
+  cleanupRoom();
+  if(data && safeHistory(data.history).length){
+    openHistory(data);
+    toast('info','خرجت من الغرفة 👋','إليك سجل جولاتك.');
+  } else {
+    showView('view-home');
+    toast('info','خرجت من الغرفة 👋','عد في أي وقت!');
+  }
+}
+function cleanupRoom(){
+  currentCode = null; myRole = null; roomData = null; lastRoomData = null; handledEnd = false;
+  clearTimeout(demoBotTimer);
+  document.getElementById('join-code').value='';
+}
+
+function openHistory(r){
+  showView('view-home');
+  const hist = safeHistory(r.history);
+  const opp = myRole==='host' ? (r.guest?.name||'غير معروف') : (r.host?.name||'غير معروف');
+  document.getElementById('history-opponent').textContent = '⚔️ الخصم الأخير: ' + opp;
+  const list = document.getElementById('history-list');
+  list.innerHTML = '';
+  if(!hist.length){
+    const d = document.createElement('div');
+    d.className = 'text-center font-bold text-slate-400 py-6';
+    d.textContent = '📭 لا توجد جولات مسجلة بعد';
+    list.appendChild(d);
+  }
+  hist.forEach(e=>{
+    const row = document.createElement('div');
+    row.className = 'flex items-center justify-between gap-2 bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-2.5 font-extrabold';
+    const left = document.createElement('span');
+    left.textContent = '🏁 الجولة ' + (e.round||'؟');
+    const mid = document.createElement('span');
+    if(e.winner==='draw'){ mid.textContent='🤝 تعادل'; mid.className='text-amber-500'; }
+    else if(e.winnerName===myName || (e.winner===mySymbol && e.winnerName===myName)){ mid.textContent='🏆 فزت ضد '+(e.loserName||''); mid.className='text-green-600'; }
+    else { mid.textContent='💔 خسرت أمام '+(e.winnerName||''); mid.className='text-rose-500'; }
+    const time = document.createElement('span');
+    time.className = 'text-xs text-slate-400 shrink-0';
+    time.textContent = e.time ? new Date(e.time).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}) : '';
+    row.append(left, mid, time);
+    list.appendChild(row);
+  });
+  const modal = document.getElementById('history-modal');
+  modal.classList.remove('hidden'); modal.classList.add('flex');
+}
+function closeHistory(){
+  const modal = document.getElementById('history-modal');
+  modal.classList.add('hidden'); modal.classList.remove('flex');
+  showView('view-home');
+}
+
+/* مزامنة roomData من المستمع */
+const _render = renderRoom;
+renderRoom = function(r){ roomData = r; _render(r); };
+
+/* Enter للإرسال */
+['create-name','join-name','join-code'].forEach(id=>{
+  document.getElementById(id).addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ id==='create-name' ? onCreate() : onJoin(); }
+  });
+});
+</script>
+</body>
+</html>
